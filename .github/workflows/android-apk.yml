@@ -22,20 +22,40 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept SDK licenses & ensure platform tools
+      - name: Configure pre-installed Android SDK & accept licenses
+        shell: bash
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platform-tools" "platforms;android-36" "platforms;android-37" || true
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+
+          SDKMANAGER=""
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          else
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)"
+          fi
+
+          if [ -n "$SDKMANAGER" ]; then
+            echo "Using sdkmanager: $SDKMANAGER"
+            set +o pipefail
+            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" || true
+          else
+            echo "Warning: sdkmanager not found under $SDK_ROOT"
+          fi
 
       - name: Prepare debug keystore
+        shell: bash
         run: |
           if [ -f "debug.keystore.base64" ] && [ ! -f "debug.keystore" ]; then
-            tr -d '\n\r ' < debug.keystore.base64 | base64 -d > debug.keystore
-            echo "Decoded debug.keystore from debug.keystore.base64"
-          elif [ ! -f "debug.keystore" ]; then
+            if tr -d '\n\r ' < debug.keystore.base64 | base64 -d > debug.keystore; then
+              echo "Decoded debug.keystore from debug.keystore.base64"
+            else
+              rm -f debug.keystore
+            fi
+          fi
+          if [ ! -s "debug.keystore" ]; then
             keytool -genkeypair -v \
               -keystore debug.keystore \
               -storepass android \
@@ -54,15 +74,16 @@ jobs:
       - name: Setup Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Build Debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
       - name: Run Chess Engine Unit Tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon
-
-      - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ChessLab-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
           retention-days: 30
