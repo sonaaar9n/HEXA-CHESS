@@ -1,0 +1,6 @@
+{
+  "name": "ChessLab",
+  "description": "100% offline Kotlin chess with built-in engine, optional Stockfish UCI bridge, evaluation meter, game review, and PGN history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="chess_obsidian_bg">#1F1E1C</color>
+    <color name="chess_surface">#262421</color>
+    <color name="chess_green">#81B64C</color>
+</resources>

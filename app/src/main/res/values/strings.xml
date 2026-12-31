@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">ChessLab</string>
+    <string name="nav_play">Play</string>
+    <string name="nav_analyze">Analyze</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+</resources>
